@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>🚑 Ambulance Routing System</title>
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+</head>
+
+<body>
+
+<h2>🚑 Smart Ambulance Route Dashboard</h2>
+
+Start:
+<input id="start" value="A">
+
+End:
+<input id="end" value="F">
+
+<br><br>
+
+Traffic Factor:
+<input type="range" id="traffic" min="1" max="5" value="1">
+
+<span id="tval">1</span>
+
+<br><br>
+
+<button onclick="findRoute()">Find Route</button>
+
+<div id="result"></div>
+<div id="graph"></div>
+
+<script>
+document.getElementById("traffic").oninput = function() {
+    document.getElementById("tval").innerText = this.value;
+};
+
+async function findRoute() {
+    let start = document.getElementById("start").value;
+    let end = document.getElementById("end").value;
+    let traffic = document.getElementById("traffic").value;
+
+    let res = await fetch("/route", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({start, end, traffic})
+    });
+
+    let data = await res.json();
+
+    document.getElementById("result").innerHTML =
+        "🚑 Path: " + data.path.join(" → ") + "<br>Cost: " + data.cost;
+
+    drawGraph(data.path);
+}
+
+function drawGraph(path) {
+    let nodes = path;
+    let edges = [];
+
+    for (let i = 0; i < path.length - 1; i++) {
+        edges.push([path[i], path[i+1]]);
+    }
+
+    let trace1 = {
+        x: nodes,
+        y: nodes,
+        mode: "markers+text",
+        text: nodes,
+        marker: {size: 20}
+    };
+
+    let trace2 = {
+        x: edges.flat(),
+        y: edges.flat(),
+        mode: "lines",
+        line: {width: 4}
+    };
+
+    Plotly.newPlot("graph", [trace1, trace2]);
+}
+</script>
+
+</body>
+</html>
